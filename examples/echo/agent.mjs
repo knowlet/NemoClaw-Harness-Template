@@ -1,7 +1,11 @@
 // UNOFFICIAL deterministic example: this echoes input; it is not an LLM.
-let task = '';
+const maxBytes = 1048576;
+const taskBytes = Buffer.alloc(maxBytes);
+let bytes = 0;
 for await (const chunk of process.stdin) {
-  task += chunk;
-  if (Buffer.byteLength(task) > 1048576) throw new Error('Task exceeds 1 MiB');
+  if (bytes + chunk.length > maxBytes) throw new Error('Task exceeds 1 MiB');
+  chunk.copy(taskBytes, bytes);
+  bytes += chunk.length;
 }
+const task = taskBytes.toString('utf8', 0, bytes);
 process.stdout.write(`Echo: ${task}\n`);
